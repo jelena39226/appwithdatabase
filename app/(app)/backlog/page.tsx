@@ -24,13 +24,16 @@ const PRIORITY_LABEL: Record<Priority, string> = { visok: "VISOK", srednji: "SRE
 
 /** 04 — Backlog. Storije po epicima; prevuci ⋮⋮ za redosled, "Dodaj u sprint" za sprint. */
 export default function BacklogPage() {
-  const { stories, epics } = useAppStore();
+  const { stories, epics, addEpic, addStory } = useAppStore();
   const toast = useToast();
   const [filter, setFilter] = useState<string>("svi");
 
   const totalPoints = stories.reduce((s, st) => s + st.points, 0);
   const visibleEpics = filter === "svi" ? epics : epics.filter((e) => e.id === filter);
-  const newStory = () => toast("Dodavanje storija stiže uskoro — za sada je backlog demo.");
+  const [form,setForm]=useState<"epic"|"story"|null>(null);
+  const [name,setName]=useState("");const [epicId,setEpicId]=useState("");const [priority,setPriority]=useState<Priority>("srednji");const [points,setPoints]=useState(2);const [busy,setBusy]=useState(false);
+  const newStory=()=>{setName("");setEpicId(epics[0]?.id??"");setForm(epics.length?"story":"epic");};
+  async function submit(e:React.FormEvent){e.preventDefault();if(!name.trim())return;setBusy(true);try{const ok=form==="epic"?await addEpic(name.trim()):await addStory(epicId,name.trim(),priority,points);if(ok){setForm(null);toast("Sačuvano.");}}finally{setBusy(false);}}
 
   return (
     <div className="flex flex-col gap-4 md:gap-5">
@@ -65,12 +68,18 @@ export default function BacklogPage() {
           </select>
           <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs">▾</span>
         </label>
+        <Dugme vrsta="sekundarno" onClick={()=>{setName("");setForm("epic");}}>+ Epic</Dugme>
         <Dugme onClick={newStory} className="max-md:mt-1.5 max-md:px-3 max-md:py-1.5 max-md:text-xs">
           <span className="md:hidden">+ Storija</span>
           <span className="hidden md:inline">+ Nova storija</span>
         </Dugme>
       </div>
 
+      {form && <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-kreda bg-papir p-4">
+      <h2 className="font-semibold">{form==="epic"?"Novi epic":"Nova user story"}</h2>
+      <label>{form==="epic"?"Naziv":"Opis storije"}<input className="block w-full rounded border p-2" value={name} required onChange={e=>setName(e.target.value)}/></label>
+      {form==="story"&&<><label>Epic<select className="block w-full border p-2" required value={epicId} onChange={e=>setEpicId(e.target.value)}>{epics.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</select></label><label>Prioritet<select className="block border p-2" value={priority} onChange={e=>setPriority(e.target.value as Priority)}><option value="visok">Visok</option><option value="srednji">Srednji</option><option value="nizak">Nizak</option></select></label><label>Poeni<select className="block border p-2" value={points} onChange={e=>setPoints(Number(e.target.value))}>{[1,2,3,5,8,13].map(n=><option key={n}>{n}</option>)}</select></label></>}
+      <div className="flex gap-2"><Dugme type="submit" disabled={busy}>Sačuvaj</Dugme><Dugme vrsta="sekundarno" disabled={busy} onClick={()=>setForm(null)}>Otkaži</Dugme></div></form>}
       {/* Telefon: filter čipovi */}
       <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5 md:hidden">
         {[{ id: "svi", name: "Svi" } as Epic, ...epics].map((e) => (
@@ -152,8 +161,8 @@ function StoryRow({ story, last }: { story: Story; last: boolean }) {
   const inSprint = story.sprintId !== null;
   const high = story.priority === "visok";
 
-  function toggle() {
-    toggleStoryInSprint(story.id);
+  async function toggle() {
+    if(!await toggleStoryInSprint(story.id))return;
     toast(inSprint ? "Storija je vraćena u backlog." : `Dodato u Sprint ${activeSprint.number}.`);
   }
 

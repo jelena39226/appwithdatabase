@@ -1,12 +1,13 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Dugme } from "@/components/ui/Dugme";
 import { Polje } from "@/components/ui/bits";
 import { Logo, Znak } from "@/components/ui/brand";
 
 export default function PrijavaPage() {
+  useEffect(()=>{const token=new URLSearchParams(window.location.search).get("invite");if(token)sessionStorage.setItem("fairshare-invite",token);},[]);
   const [mode,setMode]=useState<"login"|"register"|"reset">("login");
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
