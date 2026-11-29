@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+/*
+ * FairSharely EDU — dizajn tokeni.
+ * Iste vrednosti kao varijable u Figmi (UI MVP → "FairSharely boje").
+ * Koristi ih kao Tailwind klase: bg-magla, text-grafit, border-kreda, bg-zar…
+ */
+@theme {
+  /* Osnovne */
+  --color-tinta: #16161d;
+  --color-papir: #ffffff;
+  --color-magla: #f5f4f0;
+  --color-kreda: #e5e3dc;
+  --color-grafit: #6b6a73;
+
+  /* Akcenat — jedna glavna akcija po ekranu */
+  --color-zar: #ff6b35;
+  --color-zar-svetli: #ffe6db;
+
+  /* Boje članova tima */
+  --color-lavanda: #b9aeff;
+  --color-nebo: #9ccbff;
+  --color-menta: #93e2c3;
+  --color-limun: #ffe27a;
+  --color-ruza: #ffa8cf;
+  --color-pesak: #e6d3ae;
+
+  /* Pisma */
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Inter", Arial, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-magla text-tinta font-sans antialiased;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-tinta);
+    outline-offset: 2px;
+  }
+}
+
+/* Bricolage Grotesque u Figmi koristi optičku veličinu 14 */
+.font-display {
+  font-variation-settings: "opsz" 14, "wdth" 100;
+}
+
+/* Skriven scrollbar za horizontalne trake (tabovi, filteri) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
