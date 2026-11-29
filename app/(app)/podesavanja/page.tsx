@@ -1,5 +1,7 @@
 "use client";
 
+import { createClient } from "@/lib/supabase/client";
+import { Dugme } from "@/components/ui/Dugme";
 import { Avatar } from "@/components/ui/bits";
 import { Uskoro } from "@/components/ui/Uskoro";
 import { fullDate } from "@/lib/format";
@@ -9,6 +11,7 @@ export default function PodesavanjaPage() {
   const { project, members } = useAppStore();
   return (
     <div className="flex flex-col gap-6">
+      <Dugme onClick={async()=>{const {error}=await createClient().auth.signOut();if(error){window.alert("Odjava nije uspela.");return;}window.location.assign("/prijava");}}>Odjavi se</Dugme>
       <Uskoro title="Podešavanja">Izmena projekta, članova i obaveštenja stiže uskoro.</Uskoro>
       <section className="flex max-w-[560px] flex-col gap-4 rounded-[14px] border border-kreda bg-papir p-6">
         <div>

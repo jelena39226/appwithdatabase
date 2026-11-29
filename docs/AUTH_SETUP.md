@@ -1,9 +1,2 @@
-# FAIRSHARE authentication setup
-
-This branch requires npm install to regenerate package-lock.json before npm ci or deployment. Run npm install, npm run typecheck, npm run build.
-
-Copy .env.example to .env.local; set NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY from Supabase Connect. Set both variables in Vercel. Never expose secret/service_role keys.
-
-Google Cloud OAuth Web application: authorized redirect URI https://ymxjigcktsxvvkwpqlkk.supabase.co/auth/v1/callback. Set Client ID and Client Secret only in Supabase Authentication > Sign In / Providers > Google. Add http://localhost:3000/auth/callback and the exact deployed app /auth/callback URL in Supabase URL Configuration. Set Site URL to the deployment. For email magic links use the PKCE-compatible default email template, and configure SMTP for external recipients.
-
-Auth is real once configured. Existing board and project data remain mock data until store integration. This branch is not yet build-tested. Do not merge or deploy until npm lockfile and authentication testing are complete.
+# FAIRSHARE — email/password only
+Enable Email provider in Supabase Authentication. No Google OAuth, billing or Google Cloud setup is needed. Keep email confirmation enabled; configure SMTP if needed for recipients outside the project team. Set Site URL and allow exact local/deployed /auth/callback URLs (including recovery callback query). Copy .env.example to .env.local and set publishable key. Run npm install to regenerate lockfile, npm run typecheck and npm run build before deploying. Existing project and board store still uses mock data; database persistence is a separate integration step. Never expose secret keys.

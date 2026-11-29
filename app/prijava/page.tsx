@@ -5,37 +5,34 @@ import { useState, type FormEvent } from "react";
 import { Dugme } from "@/components/ui/Dugme";
 import { Polje } from "@/components/ui/bits";
 import { Logo, Znak } from "@/components/ui/brand";
-import { useToast } from "@/components/ui/Toast";
 
-/** Supabase OAuth and magic-link login. */
 export default function PrijavaPage() {
-  const [busy, setBusy] = useState(false);
-  const toast = useToast();
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState(false);
-
-  async function onGoogle() {
-    setBusy(true);
+  const [mode,setMode]=useState<"login"|"register"|"reset">("login");
+  const [email,setEmail]=useState("");
+  const [password,setPassword]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setMessage("");
     try {
-      const { error } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + "/auth/callback" } });
-      if (error) throw error;
-    } catch { toast("Google prijava nije uspela. Proveri konfiguraciju."); setBusy(false); }
+      const supabase=createClient();
+      if(mode==="reset") {
+        const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin+"/auth/callback?next=reset"});
+        if(error) throw error;
+        setMessage("Ako nalog postoji, proveri mejl za promenu lozinke.");
+      } else if(mode==="register") {
+        const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin+"/auth/callback"}});
+        if(error) throw error;
+        if(data.session) window.location.assign("/novi-projekat");
+        else setMessage("Proveri mejl i potvrdi registraciju.");
+      } else {
+        const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
+        if(error) throw error;
+        window.location.assign("/novi-projekat");
+      }
+    } catch { setMessage(mode==="login"?"Prijava nije uspela. Proveri mejl, lozinku i potvrdu naloga.":"Zahtev nije uspeo. Proveri podatke i pokušaj ponovo."); }
+    finally {setBusy(false);}
   }
-
-  async function onEmail(e: FormEvent) {
-    e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
-      setError(true);
-      return;
-    }
-    setBusy(true);
-    try {
-      const { error } = await createClient().auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin + "/auth/callback" } });
-      if (error) throw error;
-      toast("Proveri mejl za link za prijavu.");
-    } catch { toast("Slanje linka nije uspelo. Pokušaj ponovo."); } finally { setBusy(false); }
-  }
-
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       {/* Brend panel */}
@@ -52,41 +49,18 @@ export default function PrijavaPage() {
         <p className="hidden text-xs font-medium text-grafit md:block">FairSharely EDU · za studentske timove</p>
       </section>
 
-      {/* Forma */}
       <section className="flex flex-1 items-start justify-center px-6 py-7 md:items-center md:py-10">
         <div className="flex w-full max-w-[380px] flex-col gap-4 md:gap-5">
           <Logo height={20} className="hidden md:block" />
-          <div className="flex flex-col gap-1.5">
-            <h2 className="text-[22px] font-semibold md:text-2xl">Prijavi se</h2>
-            <p className="hidden text-sm text-grafit md:block">Za 5 minuta napraviš projekat, pozoveš ekipu i vidiš board.</p>
-          </div>
-          <Dugme vrsta="sekundarno" className="w-full" onClick={onGoogle} disabled={busy}>
-            Nastavi sa Google nalogom
-          </Dugme>
-          <div className="flex items-center gap-3">
-            <span className="h-px flex-1 bg-kreda" />
-            <span className="text-xs text-grafit">ili mejlom</span>
-            <span className="h-px flex-1 bg-kreda" />
-          </div>
-          <form onSubmit={onEmail} className="flex flex-col gap-4 md:gap-5" noValidate>
-            <Polje
-              label="Mejl"
-              type="email"
-              autoComplete="email"
-              placeholder="tvoj@fakultet.rs"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setError(false);
-              }}
-              aria-invalid={error}
-            />
-            {error && <p className="-mt-2 text-xs text-[#c2410c]">Upiši ispravnu mejl adresu, npr. ime@fakultet.rs</p>}
-            <Dugme type="submit" className="w-full" disabled={busy}>
-              Pošalji mi link za prijavu
-            </Dugme>
+          <h2 className="text-2xl font-semibold">{mode==="login"?"Prijavi se":mode==="register"?"Registruj se":"Zaboravljena lozinka"}</h2>
+          <form onSubmit={submit} className="flex flex-col gap-4">
+            <Polje label="Mejl" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} />
+            {mode!=="reset" && <Polje label="Lozinka" type="password" autoComplete={mode==="register"?"new-password":"current-password"} required minLength={mode==="register"?8:undefined} value={password} onChange={e=>setPassword(e.target.value)} />}
+            <Dugme type="submit" disabled={busy}>{busy?"Obrada…":mode==="login"?"Prijavi se":mode==="register"?"Registruj se":"Pošalji link"}</Dugme>
           </form>
-          <p className="text-xs text-grafit">Bez lozinke — link stiže na mejl za par sekundi.</p>
+          {message && <p role="status" className="text-sm">{message}</p>}
+          <Dugme vrsta="sekundarno" disabled={busy} onClick={()=>{setMode(mode==="login"?"register":"login");setMessage("");setPassword("");}}>{mode==="login"?"Nemaš nalog? Registruj se":"Nazad na prijavu"}</Dugme>
+          {mode==="login" && <button type="button" className="text-sm underline" onClick={()=>{setMode("reset");setMessage("");}}>Zaboravljena lozinka?</button>}
         </div>
       </section>
     </div>
