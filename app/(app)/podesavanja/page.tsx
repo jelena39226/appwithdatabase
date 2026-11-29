@@ -15,6 +15,7 @@ export default function PodesavanjaPage() {
   return (
     <div className="flex flex-col gap-6">
       <Dugme onClick={async()=>{const {error}=await createClient().auth.signOut();if(error){window.alert("Odjava nije uspela.");return;}window.location.assign("/prijava");}}>Odjavi se</Dugme>
+      <a href="/profil" className="underline">Moj profil</a>
       <a href="/novi-projekat" className="underline">Moji projekti</a>
       <section className="flex flex-col gap-3 rounded-xl border border-kreda p-4"><Dugme onClick={invite}>Pozovi člana tima</Dugme>{link&&<><input readOnly value={link} className="border p-2"/><Dugme vrsta="sekundarno" onClick={async()=>{try{await navigator.clipboard.writeText(link);setMessage("Link kopiran.");}catch{setMessage("Kopiraj link ručno.");}}}>Kopiraj link</Dugme></>}<p role="status">{message}</p></section>
       <Uskoro title="Podešavanja">Izmena projekta, članova i obaveštenja stiže uskoro.</Uskoro>
