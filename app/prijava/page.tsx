@@ -1,30 +1,39 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { useState, type FormEvent } from "react";
 import { Dugme } from "@/components/ui/Dugme";
 import { Polje } from "@/components/ui/bits";
 import { Logo, Znak } from "@/components/ui/brand";
 import { useToast } from "@/components/ui/Toast";
 
-/**
- * 01 — Prijava. Demo: oba dugmeta vode dalje bez prave prijave.
- * TODO (baza): Google → supabase.auth.signInWithOAuth, mejl → supabase.auth.signInWithOtp
- */
+/** Supabase OAuth and magic-link login. */
 export default function PrijavaPage() {
-  const router = useRouter();
+  const [busy, setBusy] = useState(false);
   const toast = useToast();
   const [email, setEmail] = useState("");
   const [error, setError] = useState(false);
 
-  function onEmail(e: FormEvent) {
+  async function onGoogle() {
+    setBusy(true);
+    try {
+      const { error } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + "/auth/callback" } });
+      if (error) throw error;
+    } catch { toast("Google prijava nije uspela. Proveri konfiguraciju."); setBusy(false); }
+  }
+
+  async function onEmail(e: FormEvent) {
     e.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
       setError(true);
       return;
     }
-    toast(`Demo: link bi stigao na ${email.trim()}`);
-    router.push("/novi-projekat");
+    setBusy(true);
+    try {
+      const { error } = await createClient().auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin + "/auth/callback" } });
+      if (error) throw error;
+      toast("Proveri mejl za link za prijavu.");
+    } catch { toast("Slanje linka nije uspelo. Pokušaj ponovo."); } finally { setBusy(false); }
   }
 
   return (
@@ -51,7 +60,7 @@ export default function PrijavaPage() {
             <h2 className="text-[22px] font-semibold md:text-2xl">Prijavi se</h2>
             <p className="hidden text-sm text-grafit md:block">Za 5 minuta napraviš projekat, pozoveš ekipu i vidiš board.</p>
           </div>
-          <Dugme vrsta="sekundarno" className="w-full" onClick={() => router.push("/novi-projekat")}>
+          <Dugme vrsta="sekundarno" className="w-full" onClick={onGoogle} disabled={busy}>
             Nastavi sa Google nalogom
           </Dugme>
           <div className="flex items-center gap-3">
@@ -73,7 +82,7 @@ export default function PrijavaPage() {
               aria-invalid={error}
             />
             {error && <p className="-mt-2 text-xs text-[#c2410c]">Upiši ispravnu mejl adresu, npr. ime@fakultet.rs</p>}
-            <Dugme type="submit" className="w-full">
+            <Dugme type="submit" className="w-full" disabled={busy}>
               Pošalji mi link za prijavu
             </Dugme>
           </form>

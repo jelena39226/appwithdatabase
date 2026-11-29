@@ -1,7 +1,12 @@
+import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 import { Sidebar, TabBar } from "@/components/layout/Navigation";
 
 /** Ekrani unutar aplikacije: bočna traka na desktopu, donja traka na telefonu. */
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/prijava");
   return (
     <div className="flex min-h-dvh">
       <Sidebar />
