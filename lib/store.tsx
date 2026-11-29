@@ -3,7 +3,7 @@ import {createContext,useContext,useEffect,useState,useCallback,type ReactNode} 
 import {createClient} from "@/lib/supabase/client";
 import type {Epic,Member,Project,Sprint,Story,Task,TaskStatus} from "./types";
 type State={currentUserId:string;activeSprintId:string;project:Project;members:Member[];sprints:Sprint[];tasks:Task[];epics:Epic[];stories:Story[]};
-type Store=State & {addEpic:(name:string)=>Promise<boolean>;addStory:(epicId:string,text:string,priority:Story["priority"],points:number)=>Promise<boolean>;currentUser:Member;activeSprint:Sprint;memberById:(id:string)=>Member|undefined;moveTask:(id:string,status:TaskStatus)=>Promise<boolean>;addTask:(task:Omit<Task,"id"|"sprintId"|"status">)=>Promise<boolean>;toggleStoryInSprint:(id:string)=>Promise<boolean>;reorderStories:(epicId:string,ids:string[])=>Promise<boolean>;updateProject:(project:Partial<Project>)=>Promise<boolean>};
+type Store=State & {advanceSprint:(endsOn:string)=>Promise<boolean>;addEpic:(name:string)=>Promise<boolean>;addStory:(epicId:string,text:string,priority:Story["priority"],points:number)=>Promise<boolean>;currentUser:Member;activeSprint:Sprint;memberById:(id:string)=>Member|undefined;moveTask:(id:string,status:TaskStatus)=>Promise<boolean>;addTask:(task:Omit<Task,"id"|"sprintId"|"status">)=>Promise<boolean>;toggleStoryInSprint:(id:string)=>Promise<boolean>;reorderStories:(epicId:string,ids:string[])=>Promise<boolean>;updateProject:(project:Partial<Project>)=>Promise<boolean>};
 const Context=createContext<Store|null>(null);
 export function StoreProvider({children,userId}:{children:ReactNode;userId:string}){
  const [state,setState]=useState<State|null>(null);const [error,setError]=useState("");
@@ -27,6 +27,7 @@ export function StoreProvider({children,userId}:{children:ReactNode;userId:strin
  const store:Store={...state,currentUser:state.members.find(m=>m.id===state.currentUserId)!,activeSprint:state.sprints.find(s=>s.id===state.activeSprintId)!,memberById:i=>state.members.find(m=>m.id===i),
  addEpic:name=>save(db.from("epics").insert({project_id:id,name}).select("id").single()),
  addStory:(epicId,text,priority,points)=>save(db.from("stories").insert({project_id:id,epic_id:epicId,text,priority,points,sort_order:Math.max(0,...state.stories.filter(s=>s.epicId===epicId).map(s=>s.order))+1}).select("id").single()),
+ advanceSprint:endsOn=>save(db.rpc("advance_sprint",{p_project:id,p_current:state.activeSprintId,p_ends_on:endsOn})),
  moveTask:(i,status)=>save(db.from("tasks").update({status}).eq("project_id",id).eq("id",i).select("id").single()),
  addTask:t=>save(db.from("tasks").insert({project_id:id,title:t.title,assignee_id:t.assigneeId,points:t.points,due:t.due||null,status:"todo",sprint_id:state.activeSprintId}).select("id").single()),
  toggleStoryInSprint:i=>save(db.from("stories").update({sprint_id:state.stories.find(s=>s.id===i)?.sprintId?null:state.activeSprintId}).eq("project_id",id).eq("id",i).select("id").single()),

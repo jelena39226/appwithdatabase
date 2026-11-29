@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Dugme } from "@/components/ui/Dugme";
 import { Avatar, NaslovEkrana, memberBg } from "@/components/ui/bits";
-import { useToast } from "@/components/ui/Toast";
 import { POEN, ZADATAK, plural } from "@/lib/format";
 import { contributionShares, memberSprintStats, type Share } from "@/lib/stats";
 import { useAppStore } from "@/lib/store";
@@ -13,7 +12,6 @@ type View = "sprint" | "projekat";
 /** 05 — Doprinos. Zajednički uvid u to ko je šta nosio. Nije ocena. */
 export default function DoprinosPage() {
   const { tasks, members, sprints, activeSprint } = useAppStore();
-  const toast = useToast();
   const [view, setView] = useState<View>("sprint");
 
   const sprint = contributionShares(tasks, members, activeSprint.id);
@@ -21,7 +19,7 @@ export default function DoprinosPage() {
   const projectPct = new Map(project.shares.map((s) => [s.member.id, s.pct]));
   const sprintPct = new Map(sprint.shares.map((s) => [s.member.id, s.pct]));
 
-  const generate = () => toast("AI retrospektiva stiže uskoro — biće na ekranu Retrospektiva.");
+  const generate = () => window.location.assign("/retrospektiva");
 
   const segmented = (
     <div className="flex rounded-full bg-kreda p-[3px]" role="tablist" aria-label="Prikaz">
@@ -53,7 +51,7 @@ export default function DoprinosPage() {
         <NaslovEkrana title="Doprinos" subtitle="Zajednički uvid u to ko je šta nosio. Nije ocena." />
         <div className="hidden md:block">{segmented}</div>
         <div className="hidden md:block">
-          <Dugme ai onClick={generate}>
+          <Dugme onClick={generate}>
             Generiši retrospektivu
           </Dugme>
         </div>
@@ -133,7 +131,7 @@ export default function DoprinosPage() {
       </section>
 
       <div className="md:hidden">
-        <Dugme ai onClick={generate} className="w-full">
+        <Dugme onClick={generate} className="w-full">
           Generiši retrospektivu
         </Dugme>
       </div>
