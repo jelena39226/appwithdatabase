@@ -33,8 +33,10 @@ const COLUMNS: { status: TaskStatus; label: string }[] = [
 
 /** 03 — Board. Kartice se prevlače između kolona (desktop) ili na tab kolone (telefon). */
 export default function BoardPage() {
-  const { tasks, members, activeSprint, currentUserId, memberById, moveTask } = useAppStore();
+  const { tasks, members, activeSprint, currentUserId, memberById, moveTask, advanceSprint, project, sprints } = useAppStore();
   const toast = useToast();
+  const [closing,setClosing]=useState(false);const [endDate,setEndDate]=useState("");const [busy,setBusy]=useState(false);
+  async function advance(){if(!endDate)return;setBusy(true);try{if(await advanceSprint(endDate)){setClosing(false);toast("Novi sprint je pokrenut.");}}finally{setBusy(false);}}
   const [mobileColumn, setMobileColumn] = useState<TaskStatus>("todo");
   const [onlyMine, setOnlyMine] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -55,14 +57,14 @@ export default function BoardPage() {
     setDraggingId(e.active.data.current?.taskId ?? null);
   }
 
-  function onDragEnd(e: DragEndEvent) {
+  async function onDragEnd(e: DragEndEvent) {
     setDraggingId(null);
     const taskId = e.active.data.current?.taskId as string | undefined;
     const status = e.over?.data.current?.status as TaskStatus | undefined;
     if (!taskId || !status) return;
     const task = tasks.find((t) => t.id === taskId);
     if (!task || task.status === status) return;
-    moveTask(taskId, status);
+    if(!await moveTask(taskId, status))return;
     const col = COLUMNS.find((c) => c.status === status)!.label;
     toast(status === "done" ? "Bravo! Zadatak je u Done — Doprinos je ažuriran." : `Premešteno u ${col}.`);
   }
@@ -100,6 +102,7 @@ export default function BoardPage() {
           </div>
         </div>
 
+        <section className="flex flex-col gap-2 rounded-xl border border-kreda p-3"><div className="flex flex-wrap gap-2 text-sm">{sprints.map(s=><span key={s.id} className="rounded-full border px-3 py-1">Sprint {s.number} · {s.status}</span>)}</div><Dugme vrsta="sekundarno" onClick={()=>setClosing(!closing)}>Završi sprint i pokreni sledeći</Dugme>{closing&&<form onSubmit={e=>{e.preventDefault();void advance();}} className="flex flex-col gap-2"><p className="text-sm">Samo vlasnik projekta može završiti sprint. Nezavršeni zadaci prelaze u naredni sprint, završeni ostaju u istoriji, a storije se vraćaju u backlog.</p><label>Rok novog sprinta<input type="date" required max={project.deadline||undefined} value={endDate} onChange={e=>setEndDate(e.target.value)} className="ml-2 border p-2"/></label><Dugme type="submit" disabled={busy||!endDate}>Potvrdi</Dugme></form>}</section>
         {/* DESKTOP: četiri kolone */}
         <div className="hidden min-h-[calc(100dvh-200px)] grid-cols-4 gap-4 md:grid">
           {COLUMNS.map((col) => (
