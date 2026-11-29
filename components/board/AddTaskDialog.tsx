@@ -11,6 +11,8 @@ const POINTS = [1, 2, 3, 5, 8];
 export function AddTaskDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { members, currentUserId, addTask } = useAppStore();
   const [title, setTitle] = useState("");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
   const [assigneeId, setAssigneeId] = useState(currentUserId);
   const [points, setPoints] = useState(2);
   const [due, setDue] = useState(() => {
@@ -23,23 +25,25 @@ export function AddTaskDialog({ open, onClose }: { open: boolean; onClose: () =>
   useEffect(() => {
     if (!open) return;
     firstField.current?.querySelector("input")?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, busy]);
 
   if (!open) return null;
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
-    addTask({ title: title.trim(), assigneeId, points, due });
-    setTitle("");
-    onClose();
+    if (!title.trim() || busy) return;
+    if (!members.some(m=>m.id===assigneeId)){setError("Izaberi člana tima.");return;}
+    setBusy(true);setError("");
+    try {const saved=await addTask({ title: title.trim(), assigneeId, points, due });
+    if(!saved){setError("Zadatak nije sačuvan. Proveri poruku greške i pokušaj ponovo.");return;}
+    setTitle("");onClose();}catch{setError("Upis zadatka nije uspeo.");}finally{setBusy(false);}
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-tinta/40 md:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-tinta/40 md:items-center" onClick={()=>{if(!busy)onClose();}}>
       <form
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
@@ -97,12 +101,13 @@ export function AddTaskDialog({ open, onClose }: { open: boolean; onClose: () =>
           <Polje label="Rok" type="date" value={due} onChange={(e) => setDue(e.target.value)} className="w-[150px]" />
         </div>
 
+        {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex items-center justify-end gap-3 pt-1">
-          <button type="button" onClick={onClose} className="text-sm font-medium text-grafit hover:text-tinta">
+          <button type="button" disabled={busy} onClick={onClose} className="text-sm font-medium text-grafit hover:text-tinta">
             Otkaži
           </button>
-          <Dugme type="submit" disabled={!title.trim()}>
-            Dodaj zadatak
+          <Dugme type="submit" disabled={busy||!title.trim()}>
+            {busy?"Upisivanje…":"Dodaj zadatak"}
           </Dugme>
         </div>
       </form>

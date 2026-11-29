@@ -23,7 +23,7 @@ export function StoreProvider({children,userId}:{children:ReactNode;userId:strin
  useEffect(()=>{void load();},[load]);
  if(!state)return <div className="p-6">{error||"Učitavanje projekta…"} {error&&<a href="/novi-projekat" className="underline">Moji projekti</a>}</div>;
  const db=createClient();const id=state.project.id;
- async function save(op:PromiseLike<{error:unknown}>){try{const {error}=await op;if(error)throw error;await load();return true;}catch{window.alert("Promena nije sačuvana. Pokušaj ponovo.");return false;}}
+ async function save(op:PromiseLike<{error:unknown}>){try{const {error}=await op;if(error)throw error;await load();return true;}catch(err){const detail=err instanceof Error?err.message:typeof err==="object"&&err!==null&&"message" in err?String(err.message):"";window.alert("Promena nije sačuvana."+ (detail?" "+detail:" Pokušaj ponovo."));return false;}}
  const store:Store={...state,currentUser:state.members.find(m=>m.id===state.currentUserId)!,activeSprint:state.sprints.find(s=>s.id===state.activeSprintId)!,memberById:i=>state.members.find(m=>m.id===i),
  addEpic:name=>save(db.from("epics").insert({project_id:id,name}).select("id").single()),
  addStory:(epicId,text,priority,points)=>save(db.from("stories").insert({project_id:id,epic_id:epicId,text,priority,points,sort_order:Math.max(0,...state.stories.filter(s=>s.epicId===epicId).map(s=>s.order))+1}).select("id").single()),
