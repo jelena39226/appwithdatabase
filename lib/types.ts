@@ -18,6 +18,7 @@ export type Project = {
   id: string;
   name: string; // "FairShare — grupni rad"
   course: string; // "Agilni projektni menadžment"
+  startDate?: string; // Planirani datum početka (ISO), nezavisno od created_at
   deadline: string; // ISO datum
   inviteCode: string; // "k7d2-fs"
 };

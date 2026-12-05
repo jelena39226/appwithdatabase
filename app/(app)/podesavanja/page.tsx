@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Dugme } from "@/components/ui/Dugme";
 import { Avatar, NaslovEkrana } from "@/components/ui/bits";
@@ -14,7 +14,21 @@ function Arrow() {
 }
 
 export default function PodesavanjaPage() {
-  const { project, members } = useAppStore();
+  const { project, members, sprints, isProjectOwner, updateProject } = useAppStore();
+  const [editingDates, setEditingDates] = useState(false);
+  const [startDate, setStartDate] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [savingDates, setSavingDates] = useState(false);
+  const [dateMessage, setDateMessage] = useState("");
+  function editDates() { setStartDate(project.startDate ?? ""); setDeadline(project.deadline); setDateMessage(""); setEditingDates(true); }
+  const outsideSprint = editingDates && sprints.some(s => s.status !== "zavrsen" && (s.endsOn < startDate || (deadline && s.endsOn > deadline)));
+  async function saveDates(e: FormEvent) {
+    e.preventDefault(); if (savingDates || !isProjectOwner) return;
+    if (!startDate || !deadline || startDate > deadline) { setDateMessage("Datum završetka ne može biti pre početka projekta."); return; }
+    setSavingDates(true); setDateMessage("");
+    try { if(await updateProject({startDate, deadline})) {setEditingDates(false);setDateMessage("Datumi projekta su sačuvani.");} else setDateMessage("Datumi nisu sačuvani. Pokušaj ponovo."); }
+    finally {setSavingDates(false);}
+  }
   const [link, setLink] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,9 +81,20 @@ export default function PodesavanjaPage() {
         <div className="rounded-[14px] border border-kreda bg-papir p-5">
           <p className="font-display text-xl font-semibold tracking-[-0.02em]">{project.name}</p>
           {project.course && <p className="mt-1 text-sm text-grafit">{project.course}</p>}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-kreda pt-3 text-sm">
-            <span className="text-grafit">Rok za predaju</span>
-            <span className="font-medium">{project.deadline ? fullDate(project.deadline) : "Nije definisan"}</span>
+          <div className="mt-4 flex flex-col gap-3 border-t border-kreda pt-3 text-sm">
+            {editingDates ? <form onSubmit={saveDates} className="flex flex-col gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-xs font-medium">Datum početka<input type="date" required value={startDate} max={deadline||undefined} disabled={savingDates} onChange={e=>setStartDate(e.target.value)} className="min-w-0 rounded-lg border border-kreda bg-papir px-3 py-2 text-sm"/></label>
+                <label className="flex flex-col gap-1.5 text-xs font-medium">Datum završetka / rok<input type="date" required value={deadline} min={startDate||undefined} disabled={savingDates} onChange={e=>setDeadline(e.target.value)} className="min-w-0 rounded-lg border border-kreda bg-papir px-3 py-2 text-sm"/></label>
+              </div>
+              {outsideSprint && <p className="text-xs text-grafit">Pažnja: rok aktivnog ili planiranog sprinta je van novog perioda projekta. Datumi sprintova i zadataka neće se automatski menjati.</p>}
+              <div className="flex flex-wrap justify-end gap-2"><Dugme velicina="S" vrsta="sekundarno" disabled={savingDates} onClick={()=>{setEditingDates(false);setDateMessage("");}}>Otkaži</Dugme><Dugme velicina="S" type="submit" disabled={savingDates||!startDate||!deadline||startDate>deadline}>{savingDates?"Čuvanje…":"Sačuvaj datume"}</Dugme></div>
+            </form> : <>
+              <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-grafit">Datum početka</span><span className="font-medium">{project.startDate ? fullDate(project.startDate) : "Nije definisan"}</span></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-grafit">Datum završetka / rok</span><span className="font-medium">{project.deadline ? fullDate(project.deadline) : "Nije definisan"}</span></div>
+              {isProjectOwner ? <div className="flex justify-end"><button type="button" onClick={editDates} className="text-xs font-semibold underline underline-offset-4 hover:text-grafit">Izmeni datume</button></div> : <p className="text-xs text-grafit">Datume može menjati vlasnik projekta.</p>}
+            </>}
+            {dateMessage && <p role="status" className="text-xs text-grafit">{dateMessage}</p>}
           </div>
         </div>
       </section>
@@ -99,7 +124,7 @@ export default function PodesavanjaPage() {
         </div>
       </section>
 
-      <p className="px-1 text-xs text-grafit">Izmena projekta, članova i obaveštenja biće dostupna u narednoj verziji.</p>
+      <p className="px-1 text-xs text-grafit">Dodatna podešavanja članova i obaveštenja biće dostupna u narednoj verziji.</p>
       <div className="border-t border-kreda px-1 pt-4">
         <button type="button" disabled={signingOut} onClick={signOut} className="rounded-md py-2 text-sm font-medium text-tinta underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-tinta disabled:opacity-50">{signingOut ? "Odjavljivanje…" : "Odjavi se"}</button>
       </div>
