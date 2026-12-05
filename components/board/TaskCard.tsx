@@ -48,6 +48,8 @@ export function DraggableTaskCard({ dragId, task, member, onEdit }: { dragId: st
       ref={setNodeRef}
       {...listeners}
       {...attributes}
+      onDoubleClick={(e) => { if (!isDragging && !(e.target instanceof Element && e.target.closest("button"))) onEdit(); }}
+      title="Dvoklik za izmenu zadatka"
       aria-roledescription="kartica koja se prevlači"
       className="w-full cursor-grab touch-manipulation select-none active:cursor-grabbing"
     >
