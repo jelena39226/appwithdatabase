@@ -155,28 +155,35 @@ function EpicGroup({ epic, stories }: { epic: Epic; stories: Story[] }) {
 }
 
 function StoryRow({ story, last }: { story: Story; last: boolean }) {
-  const { activeSprint, toggleStoryInSprint } = useAppStore();
+  const { activeSprint, sprints, toggleStoryInSprint } = useAppStore();
+  const assignedSprint = sprints.find(s => s.id === story.sprintId);
+  const [busy, setBusy] = useState(false);
   const toast = useToast();
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: story.id });
   const inSprint = story.sprintId !== null;
   const high = story.priority === "visok";
 
   async function toggle() {
-    if(!await toggleStoryInSprint(story.id))return;
-    toast(inSprint ? "Storija je vraćena u backlog." : `Dodato u Sprint ${activeSprint.number}.`);
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (!await toggleStoryInSprint(story.id)) return;
+      toast(inSprint ? "Storija je vraćena u backlog." : `Dodato u Sprint ${activeSprint.number} i na Board.`);
+    } finally { setBusy(false); }
   }
 
   const action = inSprint ? (
     <button
       type="button"
       onClick={toggle}
-      title="Vrati u backlog"
+      disabled={busy || assignedSprint?.status === "zavrsen"}
+      title={assignedSprint?.status === "zavrsen" ? "Završen sprint" : "Vrati u backlog"}
       className="whitespace-nowrap text-[11px] font-medium tracking-[0.06em] text-grafit hover:text-tinta"
     >
-      U SPRINTU {activeSprint.number} ✓
+      U SPRINTU {assignedSprint?.number ?? activeSprint.number} ✓
     </button>
   ) : (
-    <Dugme vrsta="sekundarno" velicina="S" onClick={toggle}>
+    <Dugme vrsta="sekundarno" velicina="S" disabled={busy} onClick={toggle}>
       Dodaj u sprint
     </Dugme>
   );
