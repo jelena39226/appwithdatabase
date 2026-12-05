@@ -16,7 +16,7 @@ import { Dugme } from "@/components/ui/Dugme";
 import { NaslovEkrana, Poeni } from "@/components/ui/bits";
 import { AiIskre } from "@/components/ui/brand";
 import { useToast } from "@/components/ui/Toast";
-import { EPIK, POEN, STORIJA, plural } from "@/lib/format";
+import { EPIK, POEN, ZADATAK, plural } from "@/lib/format";
 import { useAppStore } from "@/lib/store";
 import type { Epic, Priority, Story } from "@/lib/types";
 
@@ -42,12 +42,12 @@ export default function BacklogPage() {
           title="Backlog"
           subtitle={
             <>
-              {stories.length} {plural(stories.length, STORIJA)}
+              {stories.length} {plural(stories.length, ZADATAK)}
               <span className="hidden md:inline">
                 {" "}· {epics.length} {plural(epics.length, EPIK)}
               </span>{" "}
               · {totalPoints} {plural(totalPoints, POEN)}
-              <span className="hidden md:inline">. Prevuci storiju da promeniš redosled.</span>
+              <span className="hidden md:inline">. Prevuci zadatak da promeniš redosled.</span>
             </>
           }
         />
@@ -70,14 +70,14 @@ export default function BacklogPage() {
         </label>
         <Dugme vrsta="sekundarno" onClick={()=>{setName("");setForm("epic");}}>+ Epic</Dugme>
         <Dugme onClick={newStory} className="max-md:mt-1.5 max-md:px-3 max-md:py-1.5 max-md:text-xs">
-          <span className="md:hidden">+ Storija</span>
-          <span className="hidden md:inline">+ Nova storija</span>
+          <span className="md:hidden">+ Zadatak</span>
+          <span className="hidden md:inline">+ Novi zadatak</span>
         </Dugme>
       </div>
 
       {form && <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-kreda bg-papir p-4">
-      <h2 className="font-semibold">{form==="epic"?"Novi epic":"Nova user story"}</h2>
-      <label>{form==="epic"?"Naziv":"Opis storije"}<input className="block w-full rounded border p-2" value={name} required onChange={e=>setName(e.target.value)}/></label>
+      <h2 className="font-semibold">{form==="epic"?"Novi epic":"Novi zadatak"}</h2>
+      <label>{form==="epic"?"Naziv":"Opis zadatka"}<input className="block w-full rounded border p-2" value={name} required onChange={e=>setName(e.target.value)}/></label>
       {form==="story"&&<><label>Epic<select className="block w-full border p-2" required value={epicId} onChange={e=>setEpicId(e.target.value)}>{epics.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</select></label><label>Prioritet<select className="block border p-2" value={priority} onChange={e=>setPriority(e.target.value as Priority)}><option value="visok">Visok</option><option value="srednji">Srednji</option><option value="nizak">Nizak</option></select></label><label>Poeni<select className="block border p-2" value={points} onChange={e=>setPoints(Number(e.target.value))}>{[1,2,3,5,8,13].map(n=><option key={n}>{n}</option>)}</select></label></>}
       <div className="flex gap-2"><Dugme type="submit" disabled={busy}>Sačuvaj</Dugme><Dugme vrsta="sekundarno" disabled={busy} onClick={()=>setForm(null)}>Otkaži</Dugme></div></form>}
       {/* Telefon: filter čipovi */}
@@ -136,7 +136,7 @@ function EpicGroup({ epic, stories }: { epic: Epic; stories: Story[] }) {
         {epic.ai && <AiIskre size={16} className="max-md:size-3.5" />}
         <span className="text-[13px] text-grafit md:hidden">· {stories.length}</span>
         <span className="hidden text-xs text-grafit md:inline">
-          {stories.length} {plural(stories.length, STORIJA)} · {points} p
+          {stories.length} {plural(stories.length, ZADATAK)} · {points} p
         </span>
       </button>
       {open && (
@@ -168,7 +168,7 @@ function StoryRow({ story, last }: { story: Story; last: boolean }) {
     setBusy(true);
     try {
       if (!await toggleStoryInSprint(story.id)) return;
-      toast(inSprint ? "Storija je vraćena u backlog." : `Dodato u Sprint ${activeSprint.number} i na Board.`);
+      toast(inSprint ? "Zadatak je vraćen u backlog." : `Dodato u Sprint ${activeSprint.number} i na Board.`);
     } finally { setBusy(false); }
   }
 
