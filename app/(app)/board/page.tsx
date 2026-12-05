@@ -14,6 +14,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { useState, type ReactNode } from "react";
+import { EditTaskDialog } from "@/components/board/EditTaskDialog";
 import { AddTaskDialog } from "@/components/board/AddTaskDialog";
 import { DraggableTaskCard, TaskCard } from "@/components/board/TaskCard";
 import { Dugme } from "@/components/ui/Dugme";
@@ -40,6 +41,8 @@ export default function BoardPage() {
   const [mobileColumn, setMobileColumn] = useState<TaskStatus>("todo");
   const [onlyMine, setOnlyMine] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editingTask = tasks.find(t => t.id === editingId && t.sprintId === activeSprint.id);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
   const sprintTasks = tasks.filter((t) => t.sprintId === activeSprint.id);
@@ -108,7 +111,7 @@ export default function BoardPage() {
           {COLUMNS.map((col) => (
             <Column key={col.status} status={col.status} label={col.label} count={byStatus(col.status).length}>
               {byStatus(col.status).map((t) => (
-                <DraggableTaskCard key={t.id} dragId={`d-${t.id}`} task={t} member={memberById(t.assigneeId)!} />
+                <DraggableTaskCard key={t.id} dragId={`d-${t.id}`} task={t} member={memberById(t.assigneeId)!} onEdit={()=>setEditingId(t.id)} />
               ))}
             </Column>
           ))}
@@ -134,7 +137,7 @@ export default function BoardPage() {
           </div>
           <div className="flex flex-col gap-2.5" role="tabpanel">
             {byStatus(mobileColumn, onlyMine).map((t) => (
-              <DraggableTaskCard key={t.id} dragId={`m-${t.id}`} task={t} member={memberById(t.assigneeId)!} />
+              <DraggableTaskCard key={t.id} dragId={`m-${t.id}`} task={t} member={memberById(t.assigneeId)!} onEdit={()=>setEditingId(t.id)} />
             ))}
             {byStatus(mobileColumn, onlyMine).length === 0 && (
               <p className="rounded-[10px] border border-dashed border-kreda px-4 py-6 text-center text-[13px] text-grafit">
@@ -155,6 +158,7 @@ export default function BoardPage() {
       </DragOverlay>
 
       <AddTaskDialog open={adding} onClose={() => setAdding(false)} />
+      {editingTask && <EditTaskDialog key={editingTask.id} task={editingTask} onClose={()=>setEditingId(null)} />}
     </DndContext>
   );
 }
